@@ -434,6 +434,71 @@ window.pullLatestFromSite = async function() {
 
 
 
+// --- Visual Toast Notification for Admin ---
+function showAdminToast(message, type = 'success') {
+  let container = document.getElementById('admin-toast-container');
+  if (!container) {
+    container = document.createElement('div');
+    container.id = 'admin-toast-container';
+    container.style.cssText = 'position: fixed; bottom: 24px; right: 24px; z-index: 99999; display: flex; flex-direction: column; gap: 10px; max-width: 360px;';
+    document.body.appendChild(container);
+  }
+  const toast = document.createElement('div');
+  const bg = type === 'error' ? '#c0392b' : (type === 'info' ? '#2c3e50' : '#3a5a40');
+  toast.style.cssText = `background: ${bg}; color: #fff; padding: 14px 18px; border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,0.18); font-size: 0.9rem; font-weight: 500; line-height: 1.4; opacity: 0; transform: translateY(12px); transition: all 0.25s ease;`;
+  toast.textContent = message;
+  container.appendChild(toast);
+  requestAnimationFrame(() => {
+    toast.style.opacity = '1';
+    toast.style.transform = 'translateY(0)';
+  });
+  setTimeout(() => {
+    toast.style.opacity = '0';
+    toast.style.transform = 'translateY(12px)';
+    setTimeout(() => toast.remove(), 300);
+  }, 4500);
+}
+
+function notifyDataUpdated() {
+  localStorage.setItem('sc_last_local_save', String(Date.now()));
+  if (typeof notifyPendingChanges === 'function') notifyPendingChanges();
+}
+
+function saveProducts() {
+  localStorage.setItem('sc_products', JSON.stringify(products));
+  notifyDataUpdated();
+}
+
+function saveCategories() {
+  localStorage.setItem('sc_categories', JSON.stringify(categories));
+  notifyDataUpdated();
+}
+
+function saveScents() {
+  localStorage.setItem('sc_scents', JSON.stringify(scents));
+  notifyDataUpdated();
+}
+
+function saveFinishes() {
+  localStorage.setItem('sc_finishes', JSON.stringify(finishes));
+  notifyDataUpdated();
+}
+
+function saveGypsumColors() {
+  localStorage.setItem('sc_gypsum_colors', JSON.stringify(gypsumColors));
+  notifyDataUpdated();
+}
+
+function saveHolidays() {
+  localStorage.setItem('sc_holidays', JSON.stringify(holidays));
+  notifyDataUpdated();
+}
+
+function savePromocodes() {
+  localStorage.setItem('sc_promocodes', JSON.stringify(promocodes));
+  notifyDataUpdated();
+}
+
 function getSettings() {
   const def = {
     pin: '1234',
@@ -877,7 +942,7 @@ function renderAdminPhotoSlots() {
     card.className = 'admin-photo-card';
     card.innerHTML = `
       <div class="admin-photo-badge" style="color: ${badgeColor};" title="${badgeText}">${badgeText}</div>
-      <img src="${src}" class="admin-photo-thumb" alt="Фото ${idx + 1}" onerror="this.src='assets/img/product_1.jpg'">
+      <img src="${src}" class="admin-photo-thumb" alt="Фото ${idx + 1}" onerror="this.style.opacity='0.35'; this.alt='Фото не найдено';">
       <div class="admin-photo-actions">
         <div style="display: flex; gap: 2px;">
           ${idx > 0 ? `<button type="button" class="admin-photo-btn" title="Сдвинуть влево (выше)" onclick="window.moveAdminPhoto(${idx}, -1)">‹</button>` : ''}
@@ -1045,7 +1110,12 @@ function setupProductModal() {
         : (hasCandle ? priceCandle : priceBox);
 
       const validPhotos = uploadedProductPhotos.filter(Boolean);
-      const finalPhotos = validPhotos.length > 0 ? validPhotos : ['assets/img/product_1.jpg'];
+      if (validPhotos.length === 0) {
+        if (!confirm('Вы удалили все фотографии товара. Сохранить изделие без фото?')) {
+          return;
+        }
+      }
+      const finalPhotos = validPhotos;
 
       const itemData = {
         titleRu: document.getElementById('edit-title-ru').value.trim(),
@@ -1082,8 +1152,11 @@ function setupProductModal() {
 
       saveProducts();
       renderAdminProducts();
-      notifyPendingChanges();
       modal.classList.remove('active');
+      showAdminToast('✅ Изделие сохранено! Публикуем изменения на сайт...', 'info');
+      if (typeof window.publishChangesToGitHub === 'function') {
+        window.publishChangesToGitHub(true);
+      }
     });
   }
 }
@@ -1724,8 +1797,12 @@ function initTextsManager() {
     });
 
     localStorage.setItem('sc_custom_texts', JSON.stringify(updated));
+    localStorage.setItem('sc_site_texts', JSON.stringify(updated));
     notifyDataUpdated();
-    alert('Все тексты сайта успешно сохранены и обновлены!');
+    showAdminToast('✅ Тексты сайта сохранены! Публикуем изменения на сайт...', 'info');
+    if (typeof window.publishChangesToGitHub === 'function') {
+      window.publishChangesToGitHub(true);
+    }
   };
 }
 
@@ -1750,7 +1827,7 @@ function utf8ToBase64(str) {
   return btoa(binary);
 }
 
-window.publishChangesToGitHub = async function() {
+window.publishChangesToGitHub = async function(isAuto = false) {
   const btn = document.getElementById('btn-admin-publish-now');
   const dot = document.getElementById('publish-status-dot');
   const statusText = document.getElementById('publish-status-text');
@@ -1889,7 +1966,10 @@ window.publishChangesToGitHub = async function() {
           btn.textContent = '🚀 Опубликовать на сайт сейчас';
         }, 4000);
       }
-      alert('✅ Изменения успешно и напрямую опубликованы на GitHub Pages!\n\nЧерез ~30-40 секунд они автоматически станут видны всем покупателям в интернете:\nhttps://sculpted-candle.github.io/');
+      showAdminToast('✅ Опубликовано на сайт! Обновится через 30–40 сек.', 'success');
+      if (!isAuto) {
+        alert('✅ Изменения успешно и напрямую опубликованы на GitHub Pages!\n\nЧерез ~30-40 секунд они автоматически станут видны всем покупателям в интернете:\nhttps://sculpted-candle.github.io/');
+      }
     } else {
       throw new Error(pubError || 'Не удалось связаться с сервером публикации.');
     }
@@ -1898,7 +1978,10 @@ window.publishChangesToGitHub = async function() {
     if (statusText) statusText.textContent = 'Ошибка публикации';
     if (statusSub) statusSub.textContent = err.message;
     if (btn) btn.disabled = false;
-    alert('⚠️ Изменения сохранены локально в вашем браузере, но не смогли отправиться в GitHub:\n' + err.message + '\n\nВы можете нажать кнопку «Резервная копия (Экспорт JSON)», чтобы сохранить файл на устройство.');
+    showAdminToast('⚠️ Сохранено локально, ошибка отправки на сайт: ' + err.message, 'error');
+    if (!isAuto) {
+      alert('⚠️ Изменения сохранены локально в вашем браузере, но не смогли отправиться в GitHub:\n' + err.message + '\n\nВы можете нажать кнопку «Резервная копия (Экспорт JSON)», чтобы сохранить файл на устройство.');
+    }
   }
 };
 
