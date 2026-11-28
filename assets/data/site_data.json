@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "lastUpdated": "2026-11-28T22:27:43.453Z",
+  "lastUpdated": "2026-11-28T22:28:20.515Z",
   "categories": [
     {
       "id": "all",
@@ -157,7 +157,7 @@
       "id": "scent-1793052979521",
       "title": "Голубая пихта и мандарины",
       "desc": "Тор: мята, эвкалипт, мандарин\nHeart: пихта, мох\nBase: кедр, амбра",
-      "active": true
+      "active": false
     },
     {
       "id": "scent-1793053012619",
