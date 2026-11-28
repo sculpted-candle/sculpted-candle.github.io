@@ -1607,19 +1607,16 @@ window.updateModalFormat = function(productId, format) {
     }
   }
 
-  // Update scent picker visibility & composition description
+  // Update scent picker visibility (keep product's own ingredients text untouched)
   const scentSection = document.getElementById('modal-scent-section');
   const boxInfo = document.getElementById('modal-box-info');
-  const ingrVal = document.getElementById('quickview-ingr-val');
 
   if (isBox) {
     if (scentSection) scentSection.style.display = 'none';
     if (boxInfo) boxInfo.style.display = 'block';
-    if (ingrVal) ingrVal.textContent = '100% высокопрочный скульптурный гипс, влагозащитная гидрофобная пропитка, съемная крышечка';
   } else {
     if (scentSection) scentSection.style.display = 'block';
     if (boxInfo) boxInfo.style.display = 'none';
-    if (ingrVal) ingrVal.textContent = p.ingredients || '100% натуральный соевый воск, хлопковый фитиль, гипс';
   }
 };
 
