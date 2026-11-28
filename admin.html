@@ -478,6 +478,33 @@
               </div>
             </div>
 
+            <!-- Блок: Преимущества (4 карточки) -->
+            <div style="margin-bottom: 28px; padding-bottom: 20px; border-bottom: 1px solid var(--border-light);">
+              <h3 class="font-serif" style="font-size: 1.25rem; margin-bottom: 14px; color: var(--accent-sage);">✨ Карточки преимуществ (под главным экраном)</h3>
+              <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px;">
+                <div class="form-group">
+                  <label class="form-label">Карточка 1 — заголовок</label>
+                  <input type="text" id="txt-feat1Title" class="form-input">
+                  <input type="text" id="txt-feat1Desc" class="form-input" style="margin-top: 4px; font-size: 0.82rem;" placeholder="Описание">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Карточка 2 — заголовок</label>
+                  <input type="text" id="txt-feat2Title" class="form-input">
+                  <input type="text" id="txt-feat2Desc" class="form-input" style="margin-top: 4px; font-size: 0.82rem;" placeholder="Описание">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Карточка 3 — заголовок</label>
+                  <input type="text" id="txt-feat3Title" class="form-input">
+                  <input type="text" id="txt-feat3Desc" class="form-input" style="margin-top: 4px; font-size: 0.82rem;" placeholder="Описание">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Карточка 4 — заголовок</label>
+                  <input type="text" id="txt-feat4Title" class="form-input">
+                  <input type="text" id="txt-feat4Desc" class="form-input" style="margin-top: 4px; font-size: 0.82rem;" placeholder="Описание">
+                </div>
+              </div>
+            </div>
+
             <!-- Блок: Условия доставки -->
             <div style="margin-bottom: 28px; padding-bottom: 20px; border-bottom: 1px solid var(--border-light);">
               <h3 class="font-serif" style="font-size: 1.25rem; margin-bottom: 14px; color: var(--accent-sage);">🚚 Условия доставки (Блок Доставка)</h3>
@@ -486,8 +513,23 @@
                 <input type="text" id="txt-deliveryTitle" class="form-input">
               </div>
               <div class="form-group">
-                <label class="form-label">Подробное описание доставки (РФ, Беларусь, упаковка, сроки)</label>
-                <textarea id="txt-deliveryDesc" class="form-textarea" rows="4"></textarea>
+                <label class="form-label">Подробное описание доставки (общий текст)</label>
+                <textarea id="txt-deliveryDesc" class="form-textarea" rows="3"></textarea>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Карточка 1 (РФ) — заголовок</label>
+                <input type="text" id="txt-delivery1Title" class="form-input">
+                <textarea id="txt-delivery1Desc" class="form-textarea" rows="2" style="margin-top: 4px; font-size: 0.84rem;" placeholder="Текст карточки РФ"></textarea>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Карточка 2 (Беларусь) — заголовок</label>
+                <input type="text" id="txt-delivery2Title" class="form-input">
+                <textarea id="txt-delivery2Desc" class="form-textarea" rows="2" style="margin-top: 4px; font-size: 0.84rem;" placeholder="Текст карточки Беларусь"></textarea>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Карточка 3 (Упаковка) — заголовок</label>
+                <input type="text" id="txt-delivery3Title" class="form-input">
+                <textarea id="txt-delivery3Desc" class="form-textarea" rows="2" style="margin-top: 4px; font-size: 0.84rem;" placeholder="Текст карточки упаковки"></textarea>
               </div>
             </div>
 
@@ -864,7 +906,7 @@
 
           <!-- Выбор доступных ароматов для изделия -->
           <div class="form-group">
-            <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px;">
+            <div style="display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 4px; margin-bottom: 6px;">
               <label class="form-label" style="margin-bottom: 0;">🌸 Доступные ароматы для этого изделия</label>
               <span style="font-size: 0.72rem; color: var(--accent-sage);">из общего списка ароматов</span>
             </div>
@@ -873,7 +915,7 @@
 
           <!-- Выбор доступных покрытий для изделия -->
           <div class="form-group">
-            <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px;">
+            <div style="display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 4px; margin-bottom: 6px;">
               <label class="form-label" style="margin-bottom: 0;">✨ Доступные типы покрытия</label>
               <span style="font-size: 0.72rem; color: var(--accent-sage);">из общего списка покрытий</span>
             </div>
@@ -882,7 +924,7 @@
 
           <!-- Выбор доступных цветов гипса для изделия -->
           <div class="form-group">
-            <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px;">
+            <div style="display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 4px; margin-bottom: 6px;">
               <label class="form-label" style="margin-bottom: 0;">🎨 Доступные цвета гипса</label>
               <span style="font-size: 0.72rem; color: var(--accent-sage);">из общего списка цветов</span>
             </div>
@@ -891,12 +933,12 @@
 
           <div class="form-group">
             <label class="form-label">Описание изделия (RU)</label>
-            <textarea id="edit-desc-ru" class="form-textarea" rows="3" placeholder="Краткое душевное описание..."></textarea>
+            <textarea id="edit-desc-ru" class="form-textarea" rows="7" style="min-height: 160px; line-height: 1.45;" placeholder="Краткое душевное описание..."></textarea>
           </div>
 
           <!-- ФОТОГРАФИИ ИЗДЕЛИЯ (СКОЛЬКО ХОЧЕШЬ) -->
           <div class="form-group" style="margin-bottom: 20px;">
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 8px;">
               <label class="form-label" style="margin-bottom: 0; font-weight: 700;">
                 📸 Фотографии изделия (<span id="count-edit-photos">0</span> фото):
               </label>
@@ -964,6 +1006,6 @@
     </div>
   </div>
 
-  <script src="assets/js/admin.js?v=20261128_fix"></script>
+  <script src="assets/js/admin.js?v=20261129_fix2"></script>
 </body>
 </html>
