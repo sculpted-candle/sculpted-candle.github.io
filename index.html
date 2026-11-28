@@ -384,17 +384,38 @@
         </div>
         <div class="footer-col">
           <h4 data-i18n="footerContactTitle">Связь & Соцсети</h4>
-          <ul>
-            <li><a href="https://t.me/layra_ms" target="_blank" rel="noopener noreferrer">Катерина: @layra_ms</a></li>
-            <li><a href="https://t.me/sculpted_candle" target="_blank" rel="noopener noreferrer">Telegram: @sculpted_candle</a></li>
-            <li><a href="https://instagram.com/sculpted_candle" target="_blank" rel="noopener noreferrer">Instagram: @sculpted_candle</a></li>
+          <ul style="display: flex; flex-direction: column; gap: 10px;">
+            <li>
+              <a href="https://t.me/layra_ms" target="_blank" rel="noopener noreferrer" class="footer-social-link">
+                <span class="footer-social-icon" aria-hidden="true">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm4.64 6.8c-.15 1.58-.8 5.42-1.13 7.19-.14.75-.42 1-.68 1.03-.58.05-1.02-.38-1.58-.75-.88-.58-1.38-.94-2.23-1.5-.99-.65-.35-1.01.22-1.59.15-.15 2.71-2.48 2.76-2.69a.2.2 0 0 0-.05-.18c-.06-.05-.14-.03-.21-.02-.09.02-1.49.95-4.22 2.79-.4.27-.76.41-1.08.4-.36-.01-1.04-.2-1.55-.37-.63-.2-1.12-.31-1.08-.66.02-.18.27-.37.75-.56 2.94-1.28 4.91-2.12 5.9-2.53 2.81-1.17 3.39-1.37 3.77-1.38.08 0 .27.02.39.12.1.08.13.19.14.27-.01.06.01.24 0 .34z"/></svg>
+                </span>
+                <span>Катерина (@layra_ms)</span>
+              </a>
+            </li>
+            <li>
+              <a href="https://t.me/sculpted_candle" target="_blank" rel="noopener noreferrer" class="footer-social-link">
+                <span class="footer-social-icon" aria-hidden="true">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm4.64 6.8c-.15 1.58-.8 5.42-1.13 7.19-.14.75-.42 1-.68 1.03-.58.05-1.02-.38-1.58-.75-.88-.58-1.38-.94-2.23-1.5-.99-.65-.35-1.01.22-1.59.15-.15 2.71-2.48 2.76-2.69a.2.2 0 0 0-.05-.18c-.06-.05-.14-.03-.21-.02-.09.02-1.49.95-4.22 2.79-.4.27-.76.41-1.08.4-.36-.01-1.04-.2-1.55-.37-.63-.2-1.12-.31-1.08-.66.02-.18.27-.37.75-.56 2.94-1.28 4.91-2.12 5.9-2.53 2.81-1.17 3.39-1.37 3.77-1.38.08 0 .27.02.39.12.1.08.13.19.14.27-.01.06.01.24 0 .34z"/></svg>
+                </span>
+                <span>Канал @sculpted_candle</span>
+              </a>
+            </li>
+            <li>
+              <a href="https://instagram.com/sculpted_candle" target="_blank" rel="noopener noreferrer" class="footer-social-link">
+                <span class="footer-social-icon" aria-hidden="true">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>
+                </span>
+                <span>@sculpted_candle</span>
+              </a>
+            </li>
             <li><span style="color: var(--text-muted); font-size: 0.85rem;" data-i18n="footerLocation">Санкт-Петербург • Доставка РФ и Беларусь</span></li>
           </ul>
         </div>
       </div>
 
       <div class="footer-bottom">
-        <div data-i18n="footerCopy">© 2026 Sculpted&Candle. Все права защищены. · Санкт-Петербург</div>
+        <div data-i18n="footerCopy">© 2026 Sculpted&Candle. Все права защищены · Санкт-Петербург</div>
         <div class="footer-bottom-actions">
           <span data-i18n="footerCraftLove">Ручная работа с любовью</span>
           <!-- Прямой вход в админ-панель -->
@@ -449,7 +470,24 @@
     </a>
   </nav>
 
-  <script src="assets/js/app.js?v=20261129_fix"></script>
+  <!-- Floating Cart Button -->
+  <button type="button" id="floating-cart-btn" class="floating-cart-btn" onclick="window.openCartModal()" style="display: none;">
+    <span>🛒 Корзина</span>
+    <span class="floating-cart-badge" id="floating-cart-count">0</span>
+  </button>
+
+  <!-- MODAL: Cart & Checkout -->
+  <div id="modal-cart" class="modal-backdrop">
+    <div class="modal-box" style="max-width: 560px;">
+      <div class="modal-header">
+        <h3 class="font-serif" style="font-size: 1.35rem; margin: 0;">Ваш заказ</h3>
+        <button id="btn-close-cart" class="modal-close" onclick="window.closeCartModal()">&times;</button>
+      </div>
+      <div class="modal-body" id="cart-modal-body"></div>
+    </div>
+  </div>
+
+  <script src="assets/js/app.js?v=20261129_fix2"></script>
 </body>
 </html>
 
