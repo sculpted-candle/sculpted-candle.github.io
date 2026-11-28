@@ -360,6 +360,12 @@ function loadFromLocalStorage() {
 async function loadData() {
   loadFromLocalStorage();
 
+  // Never overwrite unpublished local admin edits with remote site_data.json
+  if (localStorage.getItem('sc_has_unpublished_edits') === '1' && localStorage.getItem('sc_products')) {
+    if (typeof notifyPendingChanges === 'function') notifyPendingChanges();
+    return;
+  }
+
   try {
     const res = await fetch('assets/data/site_data.json?v=' + Date.now(), { cache: 'no-store' });
     if (res.ok) {
@@ -422,7 +428,8 @@ async function loadData() {
 }
 
 window.pullLatestFromSite = async function() {
-  if (confirm('Загрузить актуальные товары и фотографии с сайта в админку?')) {
+  if (confirm('Загрузить актуальные товары и фотографии с сайта в админку? Неопубликованные черновики будут заменены данными с сайта.')) {
+    localStorage.removeItem('sc_has_unpublished_edits');
     localStorage.removeItem('sc_last_local_save');
     localStorage.removeItem('sc_products');
     localStorage.removeItem('sc_custom_texts');
@@ -460,6 +467,7 @@ function showAdminToast(message, type = 'success') {
 }
 
 function notifyDataUpdated() {
+  localStorage.setItem('sc_has_unpublished_edits', '1');
   localStorage.setItem('sc_last_local_save', String(Date.now()));
   if (typeof notifyPendingChanges === 'function') notifyPendingChanges();
 }
@@ -783,7 +791,7 @@ function renderAdminProducts() {
     }).join(' ');
 
     const photoSrc = (p.images && p.images[0]) || p.image || 'assets/img/product_1.jpg';
-    const photoCount = (p.images && p.images.length) ? p.images.length : 1;
+    const photoCount = p.images ? p.images.length : (p.image ? 1 : 0);
 
     row.innerHTML = `
       <div style="display: flex; align-items: center; gap: 14px; flex: 1; min-width: 260px;">
@@ -1153,10 +1161,7 @@ function setupProductModal() {
       saveProducts();
       renderAdminProducts();
       modal.classList.remove('active');
-      showAdminToast('✅ Изделие сохранено! Публикуем изменения на сайт...', 'info');
-      if (typeof window.publishChangesToGitHub === 'function') {
-        window.publishChangesToGitHub(true);
-      }
+      showAdminToast('✅ Изделие сохранено в черновик! Нажмите «Опубликовать на сайт сейчас», чтобы изменения появились у покупателей.', 'info');
     });
   }
 }
@@ -1799,10 +1804,7 @@ function initTextsManager() {
     localStorage.setItem('sc_custom_texts', JSON.stringify(updated));
     localStorage.setItem('sc_site_texts', JSON.stringify(updated));
     notifyDataUpdated();
-    showAdminToast('✅ Тексты сайта сохранены! Публикуем изменения на сайт...', 'info');
-    if (typeof window.publishChangesToGitHub === 'function') {
-      window.publishChangesToGitHub(true);
-    }
+    showAdminToast('✅ Тексты сохранены в черновик! Нажмите «Опубликовать на сайт сейчас», чтобы изменения появились на сайте.', 'info');
   };
 }
 
@@ -1828,6 +1830,8 @@ function utf8ToBase64(str) {
 }
 
 window.publishChangesToGitHub = async function(isAuto = false) {
+  if (window._isPublishingToGitHub) return;
+  window._isPublishingToGitHub = true;
   const btn = document.getElementById('btn-admin-publish-now');
   const dot = document.getElementById('publish-status-dot');
   const statusText = document.getElementById('publish-status-text');
@@ -1955,6 +1959,7 @@ window.publishChangesToGitHub = async function(isAuto = false) {
     }
 
     if (published) {
+      localStorage.removeItem('sc_has_unpublished_edits');
       localStorage.setItem('sc_last_local_save', String(Date.now()));
       if (dot) dot.className = 'publish-status-dot';
       if (statusText) statusText.textContent = '✅ Опубликовано на GitHub Pages!';
@@ -1982,6 +1987,8 @@ window.publishChangesToGitHub = async function(isAuto = false) {
     if (!isAuto) {
       alert('⚠️ Изменения сохранены локально в вашем браузере, но не смогли отправиться в GitHub:\n' + err.message + '\n\nВы можете нажать кнопку «Резервная копия (Экспорт JSON)», чтобы сохранить файл на устройство.');
     }
+  } finally {
+    window._isPublishingToGitHub = false;
   }
 };
 
