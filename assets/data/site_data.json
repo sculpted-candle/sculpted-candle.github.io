@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "lastUpdated": "2026-11-28T22:29:45.531Z",
+  "lastUpdated": "2026-11-28T22:31:31.507Z",
   "categories": [
     {
       "id": "all",
@@ -681,7 +681,7 @@
         "bday"
       ],
       "price": 2150,
-      "status": "in-stock",
+      "status": "preorder",
       "image": "assets/img/tg_catalog/carousel_1.jpg",
       "scentRu": "Имбирный пряник, корица, морозная хвоя",
       "scentEn": "Gingerbread cookie, cinnamon, winter pine",
