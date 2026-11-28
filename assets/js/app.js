@@ -1006,6 +1006,9 @@ async function loadSiteData() {
     const res = await fetch('assets/data/site_data.json?v=' + Date.now(), { cache: 'no-store' });
     if (res.ok) {
       const data = await res.json();
+      if (data.settings) {
+        window.siteSettings = data.settings;
+      }
       const hasUnpublishedAdminEdits = localStorage.getItem('sc_has_unpublished_edits') === '1';
       // Storefront prioritizes authentic published data from site_data.json in memory,
       // but never overwrites localStorage if admin has unpublished drafts.
@@ -1503,39 +1506,18 @@ window.openQuickView = function(id) {
               </select>
             </div>
 
-            <!-- Ввод промокода на скидку -->
-            <div class="order-promo-box" style="margin-bottom: 12px; background: #FAF9F6; border: 1px solid var(--border-light); border-radius: 8px; padding: 12px;">
-              <label style="display: block; font-size: 0.76rem; font-weight: 600; color: var(--accent-sage-dark); margin-bottom: 6px;">
-                🎟️ Есть промокод на скидку?
-              </label>
-              <div style="display: flex; gap: 8px;">
-                <input type="text" id="order-promo-input" class="form-input" placeholder="Код (напр: SCULPTED10)" style="text-transform: uppercase; font-size: 0.85rem; padding: 8px 10px; flex: 1;">
-                <button type="button" class="btn btn-outline btn-sm" onclick="window.applyPromoCode('${p.id}')" style="white-space: nowrap; padding: 8px 14px; font-weight: 600;">
-                  Применить
-                </button>
-              </div>
-              <div id="order-promo-msg" style="display: none; font-size: 0.8rem; margin-top: 8px; line-height: 1.4;"></div>
+            <div id="quickview-cart-feedback" style="display: none; margin-bottom: 10px; padding: 10px 12px; border-radius: 8px; background: #F4F7F5; border: 1px solid var(--accent-sage); color: var(--accent-sage-dark); font-size: 0.84rem; font-weight: 500;">
+              ✅ Товар добавлен в корзину!
             </div>
 
-            <div class="form-group" style="margin-bottom: 10px;">
-              <label class="form-label" style="font-size: 0.78rem;">Ваше имя *</label>
-              <input type="text" id="order-customer-name" class="form-input" placeholder="Как к вам обращаться?" required style="padding: 8px 12px; font-size: 0.86rem;">
+            <div style="display: flex; flex-direction: column; gap: 8px;">
+              <button type="button" class="btn btn-primary" onclick="window.addProductToCart('${p.id}', false)" style="width: 100%; padding: 12px; font-weight: 600;">
+                🛒 Добавить в корзину
+              </button>
+              <button type="button" class="btn btn-outline" onclick="window.addProductToCart('${p.id}', true)" style="width: 100%; padding: 10px; font-weight: 600;">
+                Оформить заказ сейчас
+              </button>
             </div>
-
-            <div class="form-group" style="margin-bottom: 12px;">
-              <label class="form-label" style="font-size: 0.78rem;">Телефон / Telegram для связи *</label>
-              <input type="tel" id="order-customer-phone" class="form-input" placeholder="+7 (999) 000-00-00 или @username" required style="padding: 8px 12px; font-size: 0.86rem;">
-            </div>
-
-            <!-- Обязательное уведомление клиенту -->
-            <div class="order-promise-note">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink:0; color: var(--accent-sage);"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
-              <span>С вами свяжутся для уточнения деталей, сроков и доставки.</span>
-            </div>
-
-            <button type="submit" class="btn btn-primary" style="width: 100%; padding: 12px; font-weight: 600;">
-              Отправить заявку мастеру
-            </button>
           </form>
 
           <div id="order-success-msg" class="order-success-banner" style="display: none; text-align: left; background: #F4F7F5; border: 1.5px solid var(--accent-sage); border-radius: 12px; padding: 20px;">
@@ -2141,4 +2123,444 @@ document.addEventListener('DOMContentLoaded', () => {
   initMagicSparks();
   initMagicHeroCard();
   initMobileBottomNav();
+  if (typeof window.updateCartBadge === 'function') window.updateCartBadge();
 });
+
+// ============================================================================
+// SHOPPING CART & FULL CHECKOUT MODULE
+// ============================================================================
+window.getCart = function() {
+  try {
+    const raw = JSON.parse(localStorage.getItem('sc_cart') || '[]');
+    return Array.isArray(raw) ? raw : [];
+  } catch (e) {
+    return [];
+  }
+};
+
+window.saveCart = function(items) {
+  localStorage.setItem('sc_cart', JSON.stringify(items || []));
+  window.updateCartBadge();
+};
+
+window.updateCartBadge = function() {
+  const cart = window.getCart();
+  const totalQty = cart.reduce((sum, item) => sum + (item.qty || 1), 0);
+  const btn = document.getElementById('floating-cart-btn');
+  const badge = document.getElementById('floating-cart-count');
+  if (badge) badge.textContent = String(totalQty);
+  if (btn) btn.style.display = totalQty > 0 ? 'inline-flex' : 'none';
+};
+
+window.addProductToCart = function(productId, openCheckoutImmediately = false) {
+  const p = products.find(item => item.id === productId);
+  if (!p) return;
+
+  const chosenFormat = window.modalSelectedFormat || 'candle';
+  const formatName = chosenFormat === 'box' ? 'Шкатулка (гипс)' : 'Свеча (соевый воск)';
+  const unitPrice = chosenFormat === 'box' ? (p.priceBox || 1500) : (p.priceCandle || p.price || 1800);
+  const selectedScent = chosenFormat === 'box'
+    ? 'Без аромата (шкатулка)'
+    : (document.getElementById('order-scent-select')?.value || 'Стандартный');
+  const selectedFinish = document.getElementById('order-finish-select')?.value || 'Матовое защитное';
+  const selectedColor = document.getElementById('order-color-select')?.value || 'Белоснежный гипс';
+  const photo = (Array.isArray(p.images) && p.images[0]) || p.image || 'assets/img/product_1.jpg';
+
+  const cart = window.getCart();
+  const key = `${p.id}|${chosenFormat}|${selectedScent}|${selectedFinish}|${selectedColor}`;
+  const existing = cart.find(i => i.key === key);
+  if (existing) {
+    existing.qty = (existing.qty || 1) + 1;
+  } else {
+    cart.push({
+      key,
+      productId: p.id,
+      title: p.titleRu,
+      image: photo,
+      format: chosenFormat,
+      formatName,
+      scent: selectedScent,
+      finish: selectedFinish,
+      color: selectedColor,
+      price: unitPrice,
+      qty: 1
+    });
+  }
+  window.saveCart(cart);
+
+  if (openCheckoutImmediately) {
+    closeQuickView();
+    window.openCartModal('cart');
+  } else {
+    const fb = document.getElementById('quickview-cart-feedback');
+    if (fb) {
+      fb.style.display = 'block';
+      fb.innerHTML = '✅ Добавлено в корзину! <a href="javascript:void(0)" onclick="closeQuickView(); window.openCartModal(\'cart\');" style="text-decoration:underline; font-weight:700; color:var(--accent-sage-dark); margin-left:6px;">Открыть корзину</a>';
+    }
+  }
+};
+
+window.changeCartQty = function(idx, delta) {
+  const cart = window.getCart();
+  if (!cart[idx]) return;
+  cart[idx].qty = (cart[idx].qty || 1) + delta;
+  if (cart[idx].qty <= 0) {
+    cart.splice(idx, 1);
+  }
+  window.saveCart(cart);
+  window.renderCartModal('cart');
+};
+
+window.removeCartItem = function(idx) {
+  const cart = window.getCart();
+  cart.splice(idx, 1);
+  window.saveCart(cart);
+  window.renderCartModal('cart');
+};
+
+window.cartAppliedPromo = null;
+
+window.applyCartPromo = function() {
+  const input = document.getElementById('checkout-promo-input');
+  const msg = document.getElementById('checkout-promo-msg');
+  if (!input) return;
+  const code = input.value.trim().toUpperCase();
+  const promoList = (typeof promocodes !== 'undefined' && promocodes.length) ? promocodes : [];
+  const found = promoList.find(pr => pr.code.toUpperCase() === code && pr.active !== false);
+  if (!found) {
+    window.cartAppliedPromo = null;
+    if (msg) {
+      msg.style.display = 'block';
+      msg.style.color = '#c0392b';
+      msg.textContent = 'Промокод не найден или неактивен.';
+    }
+    window.updateCheckoutTotalDisplay();
+    return;
+  }
+  window.cartAppliedPromo = found;
+  if (msg) {
+    msg.style.display = 'block';
+    msg.style.color = '#2d6a4f';
+    msg.textContent = `✅ Промокод ${found.code} применён (${found.desc || 'скидка'})!`;
+  }
+  window.updateCheckoutTotalDisplay();
+};
+
+window.updateCheckoutTotalDisplay = function() {
+  const cart = window.getCart();
+  const subtotal = cart.reduce((s, i) => s + i.price * (i.qty || 1), 0);
+  let total = subtotal;
+  if (window.cartAppliedPromo) {
+    const d = window.cartAppliedPromo.type === 'percent'
+      ? Math.round((subtotal * window.cartAppliedPromo.val) / 100)
+      : Math.min(window.cartAppliedPromo.val, subtotal);
+    total = Math.max(0, subtotal - d);
+  }
+  const el = document.getElementById('checkout-total-sum');
+  if (el) el.textContent = `${total.toLocaleString('ru-RU')} ₽`;
+};
+
+window.toggleDeliveryAddressFields = function(method) {
+  const box = document.getElementById('checkout-address-fields');
+  const optPickup = document.getElementById('opt-delivery-pickup');
+  const optDelivery = document.getElementById('opt-delivery-ship');
+  if (optPickup) optPickup.classList.toggle('active', method === 'pickup');
+  if (optDelivery) optDelivery.classList.toggle('active', method === 'delivery');
+  if (box) {
+    box.style.display = method === 'delivery' ? 'block' : 'none';
+    box.querySelectorAll('[data-req-delivery]').forEach(inp => {
+      inp.required = (method === 'delivery');
+    });
+  }
+};
+
+window.openCartModal = function(step = 'cart') {
+  const modal = document.getElementById('modal-cart');
+  if (!modal) return;
+  window.renderCartModal(step);
+  modal.classList.add('active');
+};
+
+window.closeCartModal = function() {
+  const modal = document.getElementById('modal-cart');
+  if (modal) modal.classList.remove('active');
+};
+
+window.renderCartModal = function(step = 'cart') {
+  const body = document.getElementById('cart-modal-body');
+  if (!body) return;
+  const cart = window.getCart();
+
+  if (cart.length === 0 && step !== 'success') {
+    body.innerHTML = `
+      <div style="text-align: center; padding: 30px 10px;">
+        <div style="font-size: 2.2rem; margin-bottom: 10px;">🛒</div>
+        <p style="color: var(--text-secondary); margin-bottom: 16px;">Ваша корзина пока пуста.</p>
+        <button type="button" class="btn btn-primary" onclick="window.closeCartModal()">Перейти в каталог</button>
+      </div>
+    `;
+    return;
+  }
+
+  const subtotal = cart.reduce((s, i) => s + i.price * (i.qty || 1), 0);
+
+  if (step === 'cart') {
+    body.innerHTML = `
+      <div>
+        ${cart.map((item, idx) => `
+          <div class="cart-item-row">
+            <img src="${item.image}" alt="${item.title}" class="cart-item-img" onerror="this.src='assets/img/product_1.jpg'">
+            <div style="flex: 1; min-width: 0;">
+              <div style="font-weight: 600; font-size: 0.92rem; color: var(--text-primary);">${item.title}</div>
+              <div style="font-size: 0.76rem; color: var(--text-secondary); margin-top: 2px;">
+                ${item.formatName} · ${item.scent} · ${item.color}
+              </div>
+              <div class="cart-qty-ctrl">
+                <button type="button" class="cart-qty-btn" onclick="window.changeCartQty(${idx}, -1)">−</button>
+                <span style="font-weight: 600; font-size: 0.9rem;">${item.qty}</span>
+                <button type="button" class="cart-qty-btn" onclick="window.changeCartQty(${idx}, 1)">+</button>
+                <span style="margin-left: 8px; font-weight: 700; color: var(--accent-sage-dark);">${(item.price * item.qty).toLocaleString('ru-RU')} ₽</span>
+              </div>
+            </div>
+            <button type="button" onclick="window.removeCartItem(${idx})" title="Удалить" style="background:none; border:none; font-size:1.25rem; color:var(--text-muted); cursor:pointer; padding:4px;">&times;</button>
+          </div>
+        `).join('')}
+
+        <div style="display: flex; justify-content: space-between; align-items: center; padding: 14px 4px; border-top: 1px solid var(--border-light); margin-top: 10px;">
+          <span style="font-weight: 600; font-size: 1rem;">Итого</span>
+          <strong style="font-size: 1.25rem; color: var(--accent-sage-dark);">${subtotal.toLocaleString('ru-RU')} ₽</strong>
+        </div>
+
+        <button type="button" class="btn btn-primary" onclick="window.renderCartModal('checkout')" style="width: 100%; padding: 13px; font-weight: 600; font-size: 1rem;">
+          Оформить заказ
+        </button>
+      </div>
+    `;
+    return;
+  }
+
+  if (step === 'checkout') {
+    body.innerHTML = `
+      <form id="form-cart-checkout" onsubmit="window.submitCartOrder(event)">
+        <button type="button" onclick="window.renderCartModal('cart')" style="background:none; border:none; color:var(--accent-sage-dark); font-size:0.85rem; font-weight:600; cursor:pointer; margin-bottom:12px; padding:0;">
+          ← Назад к корзине (${cart.reduce((s,i)=>s+i.qty,0)} шт.)
+        </button>
+
+        <div class="form-group" style="margin-bottom: 10px;">
+          <label class="form-label" style="font-size:0.8rem;">ФИО *</label>
+          <input type="text" id="checkout-fio" class="form-input" placeholder="Иванова Екатерина Сергеевна" required>
+        </div>
+
+        <div class="checkout-grid-2" style="margin-bottom: 10px;">
+          <div class="form-group" style="margin-bottom: 0;">
+            <label class="form-label" style="font-size:0.8rem;">Телефон *</label>
+            <div style="display: flex; gap: 6px;">
+              <select id="checkout-phone-code" class="form-select" style="width: 92px; padding: 8px 6px; font-size: 0.85rem;">
+                <option value="+7">🇷🇺 +7</option>
+                <option value="+375">🇧🇾 +375</option>
+              </select>
+              <input type="tel" id="checkout-phone" class="form-input" placeholder="999 000-00-00" required style="flex: 1;">
+            </div>
+          </div>
+          <div class="form-group" style="margin-bottom: 0;">
+            <label class="form-label" style="font-size:0.8rem;">Никнейм Telegram</label>
+            <input type="text" id="checkout-tg" class="form-input" placeholder="@username">
+          </div>
+        </div>
+
+        <div class="form-group" style="margin-bottom: 12px;">
+          <label class="form-label" style="font-size:0.8rem;">E-mail</label>
+          <input type="email" id="checkout-email" class="form-input" placeholder="example@mail.ru">
+        </div>
+
+        <label class="form-label" style="font-size:0.8rem; margin-bottom:6px; display:block;">Способ получения *</label>
+        <div class="delivery-method-group">
+          <label class="delivery-method-opt active" id="opt-delivery-ship" onclick="window.toggleDeliveryAddressFields('delivery')">
+            <input type="radio" name="checkout-delivery-method" value="delivery" checked>
+            <span>🚚 Доставка</span>
+          </label>
+          <label class="delivery-method-opt" id="opt-delivery-pickup" onclick="window.toggleDeliveryAddressFields('pickup')">
+            <input type="radio" name="checkout-delivery-method" value="pickup">
+            <span>🏠 Самовывоз (СПб)</span>
+          </label>
+        </div>
+
+        <div id="checkout-address-fields" style="background: #FAF9F6; border: 1px solid var(--border-light); border-radius: 10px; padding: 12px; margin-bottom: 12px;">
+          <div class="checkout-grid-2" style="margin-bottom: 8px;">
+            <div class="form-group" style="margin-bottom: 0;">
+              <label class="form-label" style="font-size:0.78rem;">Страна *</label>
+              <select id="checkout-country" class="form-select" data-req-delivery="1">
+                <option value="Россия">Россия</option>
+                <option value="Беларусь">Беларусь</option>
+              </select>
+            </div>
+            <div class="form-group" style="margin-bottom: 0;">
+              <label class="form-label" style="font-size:0.78rem;">Город *</label>
+              <input type="text" id="checkout-city" class="form-input" placeholder="Санкт-Петербург" required data-req-delivery="1">
+            </div>
+          </div>
+          <div class="form-group" style="margin-bottom: 8px;">
+            <label class="form-label" style="font-size:0.78rem;">Улица *</label>
+            <input type="text" id="checkout-street" class="form-input" placeholder="Невский проспект" required data-req-delivery="1">
+          </div>
+          <div class="checkout-grid-2" style="grid-template-columns: 1fr 1fr 1fr; margin-bottom: 0;">
+            <div class="form-group" style="margin-bottom: 0;">
+              <label class="form-label" style="font-size:0.76rem;">Дом *</label>
+              <input type="text" id="checkout-house" class="form-input" placeholder="10" required data-req-delivery="1">
+            </div>
+            <div class="form-group" style="margin-bottom: 0;">
+              <label class="form-label" style="font-size:0.76rem;">Кв / офис</label>
+              <input type="text" id="checkout-apt" class="form-input" placeholder="25">
+            </div>
+            <div class="form-group" style="margin-bottom: 0;">
+              <label class="form-label" style="font-size:0.76rem;">Индекс</label>
+              <input type="text" id="checkout-zip" class="form-input" placeholder="190000">
+            </div>
+          </div>
+        </div>
+
+        <div style="display: flex; gap: 8px; margin-bottom: 8px;">
+          <input type="text" id="checkout-promo-input" class="form-input" placeholder="Введите промокод" style="text-transform: uppercase; flex: 1;">
+          <button type="button" class="btn btn-outline btn-sm" onclick="window.applyCartPromo()" style="white-space: nowrap;">Применить</button>
+        </div>
+        <div id="checkout-promo-msg" style="display:none; font-size:0.8rem; margin-bottom:8px;"></div>
+
+        <div class="form-group" style="margin-bottom: 14px;">
+          <label class="form-label" style="font-size:0.8rem;">Комментарий к заказу</label>
+          <textarea id="checkout-comment" class="form-textarea" rows="2" placeholder="Пожелания по упаковке, открытке или доставке..."></textarea>
+        </div>
+
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; padding-top: 8px; border-top: 1px solid var(--border-light);">
+          <span style="font-weight: 600;">К оплате:</span>
+          <strong id="checkout-total-sum" style="font-size: 1.25rem; color: var(--accent-sage-dark);">${subtotal.toLocaleString('ru-RU')} ₽</strong>
+        </div>
+
+        <button type="submit" id="btn-submit-cart-order" class="btn btn-primary" style="width: 100%; padding: 13px; font-weight: 600; font-size: 1rem;">
+          Оформить заказ
+        </button>
+      </form>
+    `;
+    window.updateCheckoutTotalDisplay();
+  }
+};
+
+window.submitCartOrder = async function(event) {
+  event.preventDefault();
+  const cart = window.getCart();
+  if (cart.length === 0) return;
+
+  const btn = document.getElementById('btn-submit-cart-order');
+  if (btn) { btn.disabled = true; btn.textContent = '⏳ Отправляем заказ...'; }
+
+  const fio = document.getElementById('checkout-fio').value.trim();
+  const phoneCode = document.getElementById('checkout-phone-code').value;
+  const phoneRaw = document.getElementById('checkout-phone').value.trim();
+  const phone = `${phoneCode} ${phoneRaw}`;
+  const tgNick = document.getElementById('checkout-tg')?.value.trim() || 'не указан';
+  const email = document.getElementById('checkout-email')?.value.trim() || 'не указан';
+  const method = document.querySelector('input[name="checkout-delivery-method"]:checked')?.value || 'delivery';
+
+  let addressText = 'Самовывоз (г. Санкт-Петербург)';
+  if (method === 'delivery') {
+    const country = document.getElementById('checkout-country')?.value || '';
+    const city = document.getElementById('checkout-city')?.value.trim() || '';
+    const street = document.getElementById('checkout-street')?.value.trim() || '';
+    const house = document.getElementById('checkout-house')?.value.trim() || '';
+    const apt = document.getElementById('checkout-apt')?.value.trim() || '';
+    const zip = document.getElementById('checkout-zip')?.value.trim() || '';
+    addressText = `${country}, г. ${city}, ул. ${street}, д. ${house}${apt ? ', кв. ' + apt : ''}${zip ? ', индекс ' + zip : ''}`;
+  }
+
+  const userComment = document.getElementById('checkout-comment')?.value.trim() || '';
+  const subtotal = cart.reduce((s, i) => s + i.price * (i.qty || 1), 0);
+  let totalAmount = subtotal;
+  let discount = 0;
+  if (window.cartAppliedPromo) {
+    discount = window.cartAppliedPromo.type === 'percent'
+      ? Math.round((subtotal * window.cartAppliedPromo.val) / 100)
+      : Math.min(window.cartAppliedPromo.val, subtotal);
+    totalAmount = Math.max(0, subtotal - discount);
+  }
+
+  const orderId = 'SC-' + Math.floor(1000 + Math.random() * 9000);
+  const itemsLines = cart.map((i, idx) =>
+    `${idx + 1}. ${i.title} (${i.formatName}) × ${i.qty} шт. = ${(i.price * i.qty).toLocaleString('ru-RU')} ₽\n   Аромат: ${i.scent} | Покрытие: ${i.finish} | Цвет: ${i.color}`
+  ).join('\n');
+
+  const fullText =
+    `🛍️ НОВЫЙ ЗАКАЗ №${orderId}\n\n` +
+    `${itemsLines}\n\n` +
+    `💰 Итого: ${totalAmount.toLocaleString('ru-RU')} ₽` + (discount ? ` (скидка -${discount} ₽ по промокоду ${window.cartAppliedPromo.code})` : '') + `\n\n` +
+    `👤 ФИО: ${fio}\n` +
+    `📞 Телефон: ${phone}\n` +
+    `✈️ Telegram: ${tgNick}\n` +
+    `📧 E-mail: ${email}\n` +
+    `📦 Получение: ${method === 'pickup' ? 'Самовывоз' : 'Доставка'}\n` +
+    `📍 Адрес: ${addressText}\n` +
+    (userComment ? `💬 Комментарий: ${userComment}` : '');
+
+  const orderPayload = {
+    orderId,
+    date: new Date().toLocaleString('ru-RU'),
+    customerName: fio,
+    customerPhone: phone,
+    customerTg: tgNick,
+    customerEmail: email,
+    items: cart,
+    productTitle: cart.map(i => `${i.title} ×${i.qty}`).join(', '),
+    total: totalAmount,
+    deliveryType: method === 'pickup' ? 'Самовывоз' : 'Доставка',
+    deliveryAddress: addressText,
+    comment: userComment,
+    status: 'pending'
+  };
+
+  try {
+    const existing = JSON.parse(localStorage.getItem('sc_orders') || '[]');
+    existing.unshift(orderPayload);
+    localStorage.setItem('sc_orders', JSON.stringify(existing));
+  } catch (e) {}
+
+  // Send to Telegram Bot if configured in site_data.json / settings
+  let tgBotSent = false;
+  try {
+    const admSettings = JSON.parse(localStorage.getItem('sc_admin_settings') || '{}');
+    const st = window.siteSettings || admSettings;
+    if (st && st.tgToken && st.tgChatId) {
+      const tgResp = await fetch(`https://api.telegram.org/bot${st.tgToken}/sendMessage`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ chat_id: st.tgChatId, text: fullText })
+      });
+      if (tgResp.ok) tgBotSent = true;
+    }
+  } catch (e) {}
+
+  try { await fetch('/api/orders', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(orderPayload) }); } catch (e) {}
+  try { await fetch('/.netlify/functions/order', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(orderPayload) }); } catch (e) {}
+
+  window.saveCart([]);
+  window.cartAppliedPromo = null;
+
+  const body = document.getElementById('cart-modal-body');
+  if (body) {
+    const tgHref = `https://t.me/layra_ms?text=${encodeURIComponent(fullText)}`;
+    body.innerHTML = `
+      <div style="text-align: left; background: #F4F7F5; border: 1.5px solid var(--accent-sage); border-radius: 12px; padding: 20px;">
+        <div style="font-size: 1.2rem; font-weight: 700; color: var(--accent-sage-dark); margin-bottom: 8px;">🎉 Заказ №${orderId} оформлен!</div>
+        <p style="font-size: 0.9rem; color: var(--text-secondary); line-height: 1.5; margin-bottom: 14px;">
+          Спасибо, <strong>${fio}</strong>! Сумма заказа: <strong>${totalAmount.toLocaleString('ru-RU')} ₽</strong>.
+          ${tgBotSent ? 'Уведомление уже отправлено мастеру в Telegram.' : 'Нажмите кнопку ниже, чтобы отправить карточку заказа Катерине в Telegram для подтверждения и ссылки на оплату.'}
+        </p>
+        <div style="display: flex; flex-direction: column; gap: 8px;">
+          <a href="${tgHref}" target="_blank" rel="noopener noreferrer" class="btn btn-primary" style="width: 100%; text-align: center; text-decoration: none; padding: 12px; font-weight: 600;">
+            ✈️ Отправить заказ Катерине в Telegram
+          </a>
+          <button type="button" class="btn btn-outline" onclick="window.closeCartModal()" style="width: 100%; padding: 10px;">
+            Закрыть
+          </button>
+        </div>
+      </div>
+    `;
+  }
+};
