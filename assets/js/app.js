@@ -827,16 +827,18 @@ window.currentAppliedPromo = null;
 // Initialize Products & Categories & Custom Attributes
 const SC_SYSTEM_VERSION = 'v2026_10_31_katya_final_sync_1';
 if (localStorage.getItem('sc_system_version') !== SC_SYSTEM_VERSION) {
-  localStorage.removeItem('sc_products');
-  localStorage.removeItem('sc_categories');
-  localStorage.removeItem('sc_scents');
-  localStorage.removeItem('sc_finishes');
-  localStorage.removeItem('sc_gypsum_colors');
-  localStorage.removeItem('sc_holidays');
-  localStorage.removeItem('sc_promocodes');
-  localStorage.removeItem('sc_site_texts');
-  localStorage.removeItem('sc_custom_texts');
-  localStorage.removeItem('sc_last_local_save');
+  if (localStorage.getItem('sc_has_unpublished_edits') !== '1') {
+    localStorage.removeItem('sc_products');
+    localStorage.removeItem('sc_categories');
+    localStorage.removeItem('sc_scents');
+    localStorage.removeItem('sc_finishes');
+    localStorage.removeItem('sc_gypsum_colors');
+    localStorage.removeItem('sc_holidays');
+    localStorage.removeItem('sc_promocodes');
+    localStorage.removeItem('sc_site_texts');
+    localStorage.removeItem('sc_custom_texts');
+    localStorage.removeItem('sc_last_local_save');
+  }
   localStorage.setItem('sc_system_version', SC_SYSTEM_VERSION);
 }
 
@@ -1004,39 +1006,43 @@ async function loadSiteData() {
     const res = await fetch('assets/data/site_data.json?v=' + Date.now(), { cache: 'no-store' });
     if (res.ok) {
       const data = await res.json();
-      // Storefront ALWAYS prioritizes authentic published data from site_data.json
+      const hasUnpublishedAdminEdits = localStorage.getItem('sc_has_unpublished_edits') === '1';
+      // Storefront prioritizes authentic published data from site_data.json in memory,
+      // but never overwrites localStorage if admin has unpublished drafts.
       if (true) {
         if (data.products && Array.isArray(data.products) && data.products.length > 0) {
           products = data.products;
-          localStorage.setItem('sc_products', JSON.stringify(products));
+          if (!hasUnpublishedAdminEdits) localStorage.setItem('sc_products', JSON.stringify(products));
         }
         if (data.categories && Array.isArray(data.categories)) {
           categories = data.categories;
-          localStorage.setItem('sc_categories', JSON.stringify(categories));
+          if (!hasUnpublishedAdminEdits) localStorage.setItem('sc_categories', JSON.stringify(categories));
         }
         if (data.scents && Array.isArray(data.scents)) {
           scents = data.scents;
-          localStorage.setItem('sc_scents', JSON.stringify(scents));
+          if (!hasUnpublishedAdminEdits) localStorage.setItem('sc_scents', JSON.stringify(scents));
         }
         if (data.finishes && Array.isArray(data.finishes)) {
           finishes = data.finishes;
-          localStorage.setItem('sc_finishes', JSON.stringify(finishes));
+          if (!hasUnpublishedAdminEdits) localStorage.setItem('sc_finishes', JSON.stringify(finishes));
         }
         if (data.gypsumColors && Array.isArray(data.gypsumColors)) {
           gypsumColors = data.gypsumColors;
-          localStorage.setItem('sc_gypsum_colors', JSON.stringify(gypsumColors));
+          if (!hasUnpublishedAdminEdits) localStorage.setItem('sc_gypsum_colors', JSON.stringify(gypsumColors));
         }
         if (data.holidays && Array.isArray(data.holidays)) {
           holidays = data.holidays;
-          localStorage.setItem('sc_holidays', JSON.stringify(holidays));
+          if (!hasUnpublishedAdminEdits) localStorage.setItem('sc_holidays', JSON.stringify(holidays));
         }
         if (data.promocodes && Array.isArray(data.promocodes)) {
           promocodes = data.promocodes;
-          localStorage.setItem('sc_promocodes', JSON.stringify(promocodes));
+          if (!hasUnpublishedAdminEdits) localStorage.setItem('sc_promocodes', JSON.stringify(promocodes));
         }
         if (data.texts && typeof data.texts === 'object') {
-          localStorage.setItem('sc_site_texts', JSON.stringify(data.texts));
-          localStorage.setItem('sc_custom_texts', JSON.stringify(data.texts));
+          if (!hasUnpublishedAdminEdits) {
+            localStorage.setItem('sc_site_texts', JSON.stringify(data.texts));
+            localStorage.setItem('sc_custom_texts', JSON.stringify(data.texts));
+          }
           applyCustomTexts();
         }
         renderCategoryTabs();
@@ -1434,7 +1440,7 @@ window.openQuickView = function(id) {
                 <input type="radio" name="modal-format-choice" value="box" ${initialFormat === 'box' ? 'checked' : ''}>
                 <span class="format-opt-title">Шкатулка</span>
                 <span class="format-opt-price">${priceBox.toLocaleString('ru-RU')} ₽</span>
-                <span class="format-opt-sub">гипсовый кашпо-бокс</span>
+                <span class="format-opt-sub">гипсовая шкатулка</span>
               </label>
             </div>
           </div>
